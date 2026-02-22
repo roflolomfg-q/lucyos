@@ -1,0 +1,907 @@
+/* welcome to the entire lucyos codebase rewrite */
+
+// library initializer
+#include <iostream>
+#include <string>
+#include <vector>
+#include <cmath>
+
+// constant space
+int pixelized = 0; // if 1 double prints the chars (actually strings) in the printed screen
+int resolution[2] = {64,64};
+int scr_res = (resolution[0] - 1) / 2;
+int resolution_full = resolution[0] * resolution[1];
+float focal[2] = {1,1};
+int cursor_pos[2] = {16,16};
+float cam_pos[3] = {0,0,0};
+float cam_rot[3] = {0,0,0};
+
+std::string input; // string where user input is stored
+
+float cu1 = 2.1; // variables for the random float math
+float cu2 = 1.8;
+float cu3 = 1.4;
+float cu4 = 2.7;
+
+float seed = 2;
+float random_float(int size);
+
+int os_state = 1; // indicated the status of the os
+int tick = 0; // ticks upward to count how many frames the system has been running
+
+// struct space
+
+struct user {
+    int glo_id; // says which id user has
+    int per_id; // says which permission level user is
+    int lvl_id; // says which level user is (idk)
+    int acc_id; // says which access the user has
+    std::string username; // username of user
+    std::string password; //password of user
+};
+
+struct window { // this is the basic build up of a window
+    int glo_id; // global id
+    int pro_id; // process id
+    int per_id; // permission id
+    int win_type; // tells graphics manager how to draw
+    int m_pos;  // if pos is mutable (0 = immovable / 1 = movable)
+    int x_pos;  // position on x, y and z axis (basic - standard value)
+    int y_pos;
+    int z_pos;
+    int m_siz; // uf size is mutable (o = immutable / 1 = mutable)
+    int x_siz; // size of window on x, y and z axis (basic - standard value)
+    int y_siz;
+    int z_siz;
+    int win_status; // tells if window is closed or open or out of focus or fullscreen
+    std::string window_name; // is the name of the window
+    int back_colour[3]; // background colour (example: string are drawn with no background defined)
+    int side_colour[3]; // is for the handle bars
+    int titl_colour[3]; // colour of top text
+};
+
+
+void draw_window(int p); // says which specific window to draw
+void draw_windows(); // draws all windows
+void draw_windows_sort(); // draws all windows sorted by z_pos via sorting algorithm
+void draw_cursor();
+
+// window template    
+   //glo_id, pro_id, per_id, win_ty, m_pos, x_pos, y_pos, z_pos, m_siz, x_siz, y_siz, z_siz, win_sta, win_nam,        bac_co,        sid_co,        tit_co
+std::vector <window> windows = {
+    {     1,      1,      1,      1,     0,    16,    16,    16,     0,    32,    8,     1,       1,"LucyOS"         , {192,192,192}, {  0,  0,255}, {255,255,255}},
+    {     2,      2,      1,      1,     0,     8,    32,    12,     0,     8,   24,     2,       0,"Error"          , {128,128,128}, {255,255,0  }, {255,255,255}},
+    {     3,      3,      1,      1,     0,    12,    24,     8,     0,    24,   16,     3,       1,"Error"          , { 96, 96, 96}, {255,255,0  }, {  0,  0,  0}},
+    {     4,      4,      1,      1,     0,    24,    40,    24,     0,    32,   16,     4,       1,"!Hans! - !Hans!", {255,  0,  0}, {255,128,128}, {  0,  0,  0}},
+    {     4,      4,      1,      1,     0,     4,    48,    20,     0,    40,   12,     4,       1,"Kernel Panic"   , { 64, 64,255}, {128,128,255}, {192,192,255}}
+};
+
+std::vector <uint8_t> colour_table = {
+    0x00, 0x00, 0x00,   // 000 ; 00 ; black
+    0xff, 0xff, 0xff,   // 001 ; 01 ; white
+    0xff, 0x00, 0x00,   // 002 ; 02 ; red
+    0x00, 0xff, 0x00,   // 003 ; 03 ; green
+    0x00, 0x00, 0xff,   // 004 ; 04 ; blue
+    0xff, 0xff, 0x00,   // 005 ; 05 ; yellow
+    0x00, 0xff, 0xff,   // 006 ; 06 ; cyan
+    0xff, 0x00, 0xff,   // 007 ; 07 ; magenta
+    0x40, 0x40, 0x40,   // 008 ; 08 ; light-gray
+    0xff, 0xff, 0xff,   // 009 ; 09 ; gray
+    0xff, 0x00, 0x00,   // 010 ; 0a ; dark-gray
+    0x00, 0x00, 0x00,   // 011 ; 0b ; currently unused
+    0x00, 0x00, 0xff,   // 012 ; 0c ; currently unused
+    0xff, 0xff, 0x00,   // 013 ; 0d ; currently unused
+    0x00, 0xff, 0xff,   // 014 ; 0e ; currently unused
+    0xff, 0x00, 0xff,   // 015 ; 0f ; currently unused
+};
+
+
+
+// display space
+std::vector<std::vector<std::string>> display;          // why yes. having 4 diffrent display vector arrays is totally sane
+std::vector<std::vector<int>>         display_buffer_c; // colour for char
+std::vector<std::vector<int>>         display_buffer_b; // colour for background
+std::vector<std::vector<std::string>> display_buffer_s; // symbol (char) to draw
+std::vector<std::vector<int>>         display_buffer_d; // depth
+
+std::vector<int>                      window_sort; // array for sorting algorithms
+
+// display functions
+void display_init();
+void display_buffer_write();
+void display_print();
+void display_reset();
+
+// operational graphics space
+void draw_line(int x1, int y1, int x2, int y2, int r, int g, int b, int d); // draws a line
+
+void draw_b_box(int x1, int y1, int x2, int y2, int r, int g, int b, int d); // draws a box (big suprise (i know))
+void draw_c_box(int x1, int y1, int x2, int y2, int r, int g, int b, int d);
+void draw_s_box(int x1, int y1, int x2, int y2, std::string text, int d);
+void draw_f_box(int x1, int y1, int x2, int y2, int r, int g, int b, int d);
+
+void draw_string(int x, int y, std::string text, int r, int g, int b, int d); // draws a string directly on screen
+
+void draw_char(int x_pos, int y_pos, int x_size, int y_size, int index, int r, int g, int b, int d);
+void draw_bmp(int x_pos, int y_pos, int x_size, int y_size, int index, int c, int d);
+void draw_char_string(int x_pos, int y_pos, int x_size, int y_size, std::string text, int r, int g, int b, int d);
+void draw_bmp_string(int x_pos, int y_pos, int x_size, int y_size, std::string text, int c, int d);
+
+void draw_background(int r1, int g1, int b1, int r2, int g2, int b2, int d1, int d2);
+void draw_gradient(int x1, int y1, int x2, int y2, int r1, int g1, int b1, int r2, int g2, int b2, int d1, int d2);
+
+// colour generator
+std::string rgb_to_pixel(int r, int g, int b); // generates a string that if printed in the console is a rgb colour
+std::string rgb_to_symbol(std::string symbol, int r1, int g1, int b1, int r2, int g2, int b2); // generates a string with rgb colours
+
+int random_int(int size); // maekes a random integer
+int char_to_num(char symbol); // converts chars to my own notation
+
+void cmd_input(std::string text); // for command line input
+
+// transformer
+float dim3to2x(float x, float z); // transforms 3d to 2d coordinates
+float dim3to2y(float y, float z); // transforms 3d to 2d coordinates
+
+// the actual code space also called the main space
+void display_buffer_b_pixel(int x, int y, int r, int g, int b);
+void display_buffer_c_pixel(int x, int y, int r, int g, int b);
+void display_buffer_s_pixel(int x, int y, std::string s);
+void display_buffer_d_pixel(int x, int y, int d);
+
+std::vector <uint64_t> char_table = {
+    0x0000000000000000, // 000 ; 00 ; empty
+    0xffffffffffffffff, // 001 ; 01 ; filled
+    0x55aa55aa55aa55aa, // 002 ; 02 ; checker 1x1 resolution
+    0x3333cccc3333cccc, // 003 ; 03 ; checker 2x2 resolution
+    0x0f0f0f0ff0f0f0f0, // 004 ; 04 ; checker 4x4 resolution
+    0xf0f0f0f0f0f0f0f0, // 005 ; 05 ; block left
+    0x0f0f0f0f0f0f0f0f, // 006 ; 06 ; block right
+    0xffffffff00000000, // 007 ; 07 ; block up
+    0x00000000ffffffff, // 008 ; 08 ; block down 
+    0xf0f0f0f000000000, // 009 ; 09 ; block left up
+    0x0f0f0f0f00000000, // 010 ; 0a ; block right up
+    0x000000000f0f0f0f, // 011 ; 0b ; block right down
+    0x00000000f0f0f0f0, // 012 ; 0c ; block left down
+    0x0103070f1f3f7fff, // 013 ; 0d ; right stair
+    0x80c0e0f0f1f3f7ff, // 014 ; 0e ; left stair
+    0x3c1899ffff99183c, // 015 ; 0f ; iron star
+    0x001c22222a22221c, // 016 ; 10 ; 0
+    0x0008182808080808, // 017 ; 11 ; 1
+    0x001c22220408103e, // 018 ; 12 ; 2
+    0x001c22020e02221c, // 019 ; 13 ; 3
+    0x002028283c080808, // 020 ; 14 ; 4
+    0x003e20201c02021c, // 021 ; 15 ; 5
+    0x001c203c2222221c, // 022 ; 16 ; 6
+    0x003e020404080810, // 023 ; 17 ; 7
+    0x001c22221c22221c, // 024 ; 18 ; 8
+    0x001c22221c040810, // 025 ; 19 ; 9
+    0x00081422223e2222, // 026 ; 1a ; a
+    0x0038242438242438, // 027 ; 1b ; b
+    0x001c22202020221c, // 028 ; 1c ; c
+    0x0038242222222438, // 029 ; 1d ; d
+    0x003e20203c20203e, // 030 ; 1e ; e
+    0x003c202038202020, // 031 ; 1f ; f
+    0x001c22202026221c, // 032 ; 20 ; g
+    0x002222223e222222, // 033 ; 21 ; h
+    0x001c08080808081c, // 034 ; 22 ; i
+    0x003e020202022418, // 035 ; 23 ; j
+    0x0022242830282422, // 036 ; 24 ; k
+    0x002020202020203e, // 037 ; 25 ; l
+    0x0022362a22222222, // 038 ; 26 ; m
+    0x002222322a262222, // 039 ; 27 ; n
+    0x001c22222222221c, // 040 ; 28 ; o
+    0x0038242438202020, // 041 ; 29 ; p
+    0x001c222222221c02, // 042 ; 2a ; q
+    0x0038242438302824, // 043 ; 2b ; r
+    0x001c22201c02221c, // 044 ; 2c ; s
+    0x003e080808080808, // 045 ; 2d ; t
+    0x002222222222221c, // 046 ; 2e ; u
+    0x0022221414140808, // 047 ; 2f ; v
+    0x004141412a2a2a14, // 048 ; 30 ; w
+    0x0022221408142222, // 049 ; 31 ; x
+    0x0022221408080808, // 050 ; 32 ; y
+    0x003e04040810103e, // 051 ; 33 ; z
+    0x0008080808080008, // 052 ; 34 ; !
+    0x000c122408080008, // 053 ; 35 ; ?
+    0x001c121214121214, // 054 ; 36 ; ß
+    0x00081c281c0a1c08, // 055 ; 37 ; $
+    0x0004081010100804, // 056 ; 38 ; (
+    0x0020100808081020, // 057 ; 39 ; )
+    0x001c10101010101c, // 058 ; 3a ; [
+    0x0038080808080838, // 059 ; 3b ; ]
+    0x000c10106010100c, // 060 ; 3c ; {
+    0x0030080806080830, // 061 ; 3d ; }
+    0x0000061860180600, // 062 ; 3e ; <
+    0x0000601806186000, // 063 ; 3f ; >
+    0x1818181818181818, // 064 ; 40 ; |
+    0x03070e1c3870e0c0, // 065 ; 41 ; /
+    0x000000ffff000000, // 066 ; 42 ; -
+    0xc0e070381c0d0703, // 067 ; 43 ; backslash
+    0x181818f8f8000000, // 068 ; 44 ; ┘
+    0x1818181f1f000000, // 069 ; 45 ; └
+    0x0000001f1f181818, // 070 ; 46 ; ┌
+    0x000000f1f1181818, // 071 ; 47 ; ┐
+    0x181818ffff000000, // 072 ; 48 ; ┴
+    0x1818181f1f181818, // 073 ; 49 ; ├
+    0x000000ffff181818, // 074 ; 4a ; ┬
+    0x181818f1f1181818, // 075 ; 4b ; ┤
+    0x181818ffff181818, // 076 ; 4c ; +
+    0x0102040810204080, // 077 ; 4d ; thin /
+    0x8040201080402010, // 078 ; 4e ; thin backslash
+    0x8142241818244281, // 079 ; 4f ; thin X
+    0x000008083e080800, // 080 ; 50 ; +
+    0x0000082a1c081400, // 081 ; 51 ; *
+    0x000000003e000000, // 082 ; 52 ; -
+    0x000008082a080800, // 083 ; 53 ; divide
+    0x0000000000181800, // 084 ; 54 ; .
+    0x0000000000181808, // 085 ; 55 ; ,
+    0x0018180000181800, // 086 ; 56 ; :
+    0x0018180000181808, // 087 ; 57 ; ;
+    0x0408101010100804, // 088 ; 58 ; long (
+    0x2010080808081020, // 089 ; 59 ; long )
+    0x1c1010101010101c, // 090 ; 5a ; long [
+    0x3808080808080838, // 091 ; 5b ; long ]
+    0x0c1010606010100c, // 092 ; 5c ; long {
+    0x3008080606080830, // 093 ; 5d ; long }
+    0x0006186060180600, // 094 ; 5e ; long <
+    0x0060180606186000, // 095 ; 5f ; long >
+    0x000406ffff060400, // 096 ; 60 ; arrow right
+    0x18181818187e3c18, // 097 ; 61 ; arrow down
+    0x002030ffff302000, // 098 ; 62 ; arrow left
+    0x183c7e1818181818, // 099 ; 63 ; arrow up
+    0x0000003e003e0000, // 100 ; 64 ; =
+    0x0000001c141c0000, // 101 ; 65 ; · (scalar-symbol)
+    0x0010280814142222, // 102 ; 66 ; λ
+    0x007e24100810247e, // 103 ; 67 ; ∑
+    0x0018668100000000, // 104 ; 68 ; high brace up
+    0x0000008166180000, // 105 ; 69 ; high brace down
+    0x0000186681000000, // 106 ; 6a ; low brace up
+    0x0000000081661800, // 107 ; 6b ; low brace down
+    0x1020204040202010, // 108 ; 6c ; left brace (
+    0x1080804040808010, // 109 ; 6d ; left brace )
+    0x0810102020101008, // 110 ; 6e ; right brace (
+    0x0804040202040408, // 111 ; 6f ; right brace )
+    0xffff9999e7c3c3db, // 112 ; 70 ; creeper head
+    0x00006666183c3c24, // 113 ; 71 ; creeper face
+    0x0018182424424200, // 114 ; 72 ; up ^
+    0x0042422424181800, // 115 ; 73 ; down ^
+    0x0f03050910204080, // 116 ; 74 ; arrow right up
+    0x102040800906030f, // 117 ; 75 ; arrow right down
+    0x08040201906030f0, // 118 ; 76 ; arrow left down
+    0xf030609001020408, // 119 ; 77 ; arrow left up
+    0x00000402ff020400, // 120 ; 78 ; arrow right thin
+    0x08080808082a1c08, // 121 ; 79 ; arrow down thin
+    0x00002040ff204000, // 122 ; 7a ; arrow left thin
+    0x081c2a0808080808, // 123 ; 7b ; arrow up thin
+    0xff181818181818ff, // 124 ; 7c ; cube filled x1
+    0xffffc3c3c3c3ffff, // 125 ; 7d ; cube filled x2
+    0xffffffe7ffffffff, // 126 ; 7e ; cube filled x3
+    0x1818ffff18181818, // 127 ; 7f ; ✝
+    0x8844221188442211, // 128 ; 80 ; grid /
+    0x1122448811224488, // 129 ; 81 ; grid backslash
+    0x0000080800080800, // 130 ; 82 ; pipe (hole)
+    0x0008080800080808, // 131 ; 83 ; pipe (hole long)
+    0x00207e20047e0400, // 132 ; 84 ; two arrows
+    0x00247e24247e2400, // 133 ; 85 ; #
+    0x2424ff2424ff2424, // 134 ; 86 ; long #
+    0x42ff24242424ff24, // 135 ; 87 ; wide #
+    0x0008080800000000, // 136 ; 88 ; '
+    0x0014141400000000, // 137 ; 89 ; "
+    0x0018181800000000, // 138 ; 8a ; wide '
+    0x0036363600000000, // 139 ; 8b ; wide "
+    0x0000001818000000, // 140 ; 8c ; eye (ball)
+    0x003c428181423c00, // 141 ; 8d ; eye (rim)
+    0x003c429999423c00, // 142 ; 8e ; eye (logo)
+    0x003c7effff733c00, // 143 ; 8f ; eye (filled)
+    0x0018187e7e18187e, // 144 ; 90 ; ±
+    0x007e18187e7e1818, // 145 ; 91 ; ∓
+    0x0000102a142a0400, // 146 ; 92 ; ≠
+    0x0000043e083e1000, // 147 ; 93 ; ≈
+    0x00081c2a2a2a1c08, // 148 ; 94 ; φ
+    0x00001c247f241c00, // 149 ; 95 ; side φ
+    0x1c4428284482aaee, // 150 ; 96 ; Ω
+    0x0000000049494936, // 151 ; 97 ; ω
+    0x000020518a040000, // 152 ; 98 ; ~
+    0x080814142222417f, // 153 ; 99 ; Δ
+    0x081c2a01012a1c08, // 154 ; 9a ; arrow up down
+    0x00002442ff422400, // 155 ; 9b ; arrow right left
+    0x00020c700c020000, // 156 ; 9c ; < curved
+    0x0040300e30400000, // 157 ; 9d ; > curved
+    0x000618601806007e, // 158 ; 9e ; ≤
+    0x006018061860007e, // 159 ; 9f ; ≥
+    0x0000000101000000, // 160 ; a0 ; right 2p
+    0x0000000000000018, // 161 ; a1 ; down 2p
+    0x0000008080000000, // 162 ; a2 ; left 2p
+    0x1800000000000000, // 163 ; a3 ; up 2p
+    0x0000010101010000, // 164 ; a4 ; right 4p
+    0x000000000000003c, // 165 ; a5 ; down 4p
+    0x0000808080800000, // 166 ; a6 ; left 4p
+    0x3c00000000000000, // 167 ; a7 ; up 4p
+    0x0001010101010100, // 168 ; a8 ; right 6p
+    0x000000000000007e, // 169 ; a9 ; down 6p
+    0x0080808080808000, // 170 ; aa ; left 6p
+    0x7e00000000000000, // 171 ; ab ; up 6p
+    0x1010101010101010, // 172 ; ac ; right 8p
+    0x00000000000000ff, // 173 ; ad ; down 8p
+    0x0808080808080808, // 174 ; ae ; left 8p
+    0xff00000000000000, // 175 ; af ; up 8p
+    0x4108920044001184, // 176 ; b0 ; noise
+    0x4ab1029640095285, // 177 ; b1 ; noise
+    0x9002008900001081, // 178 ; b2 ; noise
+    0x1080220008800124, // 179 ; b3 ; noise
+    0x1080220088000124, // 180 ; b4 ; noise
+    0x8220004a00290410, // 181 ; b5 ; noise
+    0x0400002000020000, // 182 ; b6 ; noise
+    0x4110480210220042, // 183 ; b7 ; noise
+    0x2001080020020020, // 184 ; b8 ; noise
+    0x184ab32f22962ea9, // 185 ; b9 ; noise
+    0x50141244104200aa, // 186 ; ba ; noise
+    0x1080240000210420, // 187 ; bb ; noise
+    0x0480100140080220, // 188 ; bc ; noise
+    0x0208800140080220, // 189 ; bd ; noise
+    0x3484592681b1f189, // 190 ; be ; noise
+    0x0a418820892012b9, // 191 ; bf ; noise
+    0x8000000000000000, // 192 ; c0 ; point 1x1y
+    0x4000000000000000, // 193 ; c1 ; point 2x1y
+    0x2000000000000000, // 194 ; c2 ; point 3x1y
+    0x1000000000000000, // 195 ; c3 ; point 4x1y
+    0x0800000000000000, // 196 ; c4 ; point 5x1y
+    0x0400000000000000, // 197 ; c5 ; point 6x1y
+    0x0200000000000000, // 198 ; c6 ; point 7x1y
+    0x0100000000000000, // 199 ; c7 ; point 8x1y
+    0x0080000000000000, // 200 ; c8 ; point 1x2y
+    0x0040000000000000, // 201 ; c9 ; point 2x2y
+    0x0020000000000000, // 202 ; ca ; point 3x2y
+    0x0010000000000000, // 203 ; cb ; point 4x2y
+    0x0008000000000000, // 204 ; cc ; point 5x2y
+    0x0004000000000000, // 205 ; cd ; point 6x2y
+    0x0002000000000000, // 206 ; ce ; point 7x2y
+    0x0001000000000000, // 207 ; cf ; point 8x2y
+    0x0000800000000000, // 208 ; d0 ; point 1x3y
+    0x0000400000000000, // 209 ; d1 ; point 2x3y
+    0x0000200000000000, // 210 ; d2 ; point 3x3y
+    0x0000100000000000, // 211 ; d3 ; point 4x3y
+    0x0000080000000000, // 212 ; d4 ; point 5x3y
+    0x0000040000000000, // 213 ; d5 ; point 6x3y
+    0x0000020000000000, // 214 ; d6 ; point 7x3y
+    0x0000010000000000, // 215 ; d7 ; point 8x3y
+    0x0000008000000000, // 216 ; d8 ; point 1x4y
+    0x0000004000000000, // 217 ; d9 ; point 2x4y
+    0x0000002000000000, // 218 ; da ; point 3x4y
+    0x0000001000000000, // 219 ; db ; point 4x4y
+    0x0000000800000000, // 220 ; dc ; point 5x4y
+    0x0000000400000000, // 221 ; dd ; point 6x4y
+    0x0000000200000000, // 222 ; de ; point 7x4y
+    0x0000000100000000, // 223 ; df ; point 8x4y
+    0x0000000080000000, // 224 ; e0 ; point 1x5y
+    0x0000000040000000, // 225 ; e1 ; point 2x5y
+    0x0000000020000000, // 226 ; e2 ; point 3x5y
+    0x0000000010000000, // 227 ; e3 ; point 4x5y
+    0x0000000008000000, // 228 ; e4 ; point 5x5y
+    0x0000000004000000, // 229 ; e5 ; point 6x5y
+    0x0000000002000000, // 230 ; e6 ; point 7x5y
+    0x0000000001000000, // 231 ; e7 ; point 8x5y
+    0x0000000000800000, // 232 ; e8 ; point 1x6y
+    0x0000000000400000, // 233 ; e9 ; point 2x6y
+    0x0000000000200000, // 234 ; ea ; point 3x6y
+    0x0000000000100000, // 235 ; eb ; point 4x6y
+    0x0000000000080000, // 236 ; ec ; point 5x6y
+    0x0000000000040000, // 237 ; ed ; point 6x6y
+    0x0000000000020000, // 238 ; ee ; point 7x6y
+    0x0000000000010000, // 239 ; ef ; point 8x6y
+    0x0000000000008000, // 240 ; f0 ; point 1x7y
+    0x0000000000004000, // 241 ; f1 ; point 2x7y
+    0x0000000000002000, // 242 ; f2 ; point 3x7y
+    0x0000000000001000, // 243 ; f3 ; point 4x7y
+    0x0000000000000800, // 244 ; f4 ; point 5x7y
+    0x0000000000000400, // 245 ; f5 ; point 6x7y
+    0x0000000000000200, // 246 ; f6 ; point 7x7y
+    0x0000000000000100, // 247 ; f7 ; point 8x7y
+    0x0000000000000080, // 248 ; f8 ; point 1x8y
+    0x0000000000000040, // 249 ; f9 ; point 2x8y
+    0x0000000000000020, // 250 ; fa ; point 3x8y
+    0x0000000000000010, // 251 ; fb ; point 4x8y
+    0x0000000000000008, // 252 ; fc ; point 5x8y
+    0x0000000000000004, // 253 ; fd ; point 6x8y
+    0x0000000000000002, // 254 ; fe ; point 7x8y
+    0x0000000000000001, // 255 ; ff ; point 8x8y
+};
+
+int main() { // main function
+    display_init();
+    while (os_state != 0) {
+        tick += 1;
+        display_reset();
+        draw_background(0,0,0,0,255,0,256,256);
+        draw_char_string(0,0,2,1,"LUCY",255,255,255,64);
+        draw_bmp_string(20,16,2,1,"OS",tick % colour_table.size(),64);
+        draw_windows_sort();
+        draw_cursor();
+        display_buffer_write();
+        display_print();
+        std::cin >> input;
+        cmd_input(input);
+    }
+    return 0;
+}
+
+int char_to_num(char symbol) {
+    int num = 0;
+    if (symbol == '0') {
+        num = 16;
+    } else if (symbol == '1') {
+        num = 17;
+    } else if (symbol == '2') {
+        num = 18;
+    } else if (symbol == '3') {
+        num = 19;
+    } else if (symbol == '4') {
+        num = 20;
+    } else if (symbol == '5') {
+        num = 21;
+    } else if (symbol == '6') {
+        num = 22;
+    } else if (symbol == '7') {
+        num = 23;
+    } else if (symbol == '8') {
+        num = 24;
+    } else if (symbol == '9') {
+        num = 25;
+    } else if (symbol == 'A') {
+        num = 26;
+    } else if (symbol == 'B') {
+        num = 27;
+    } else if (symbol == 'C') {
+        num = 28;
+    } else if (symbol == 'D') {
+        num = 29;
+    } else if (symbol == 'E') {
+        num = 30;
+    } else if (symbol == 'F') {
+        num = 31;
+    } else if (symbol == 'G') {
+        num = 32;
+    } else if (symbol == 'H') {
+        num = 33;
+    } else if (symbol == 'I') {
+        num = 34;
+    } else if (symbol == 'J') {
+        num = 35;
+    } else if (symbol == 'K') {
+        num = 36;
+    } else if (symbol == 'L') {
+        num = 37;
+    } else if (symbol == 'M') {
+        num = 38;
+    } else if (symbol == 'N') {
+        num = 39;
+    } else if (symbol == 'O') {
+        num = 40;
+    } else if (symbol == 'P') {
+        num = 41;
+    } else if (symbol == 'Q') {
+        num = 42;
+    } else if (symbol == 'R') {
+        num = 43;
+    } else if (symbol == 'S') {
+        num = 44;
+    } else if (symbol == 'T') {
+        num = 45;
+    } else if (symbol == 'U') {
+        num = 46;
+    } else if (symbol == 'V') {
+        num = 47;
+    } else if (symbol == 'W') {
+        num = 48;
+    } else if (symbol == 'X') {
+        num = 49;
+    } else if (symbol == 'Y') {
+        num = 50;
+    } else if (symbol == 'Z') {
+        num = 51;
+    }
+    return num;
+}
+
+void draw_char_string(int x_pos, int y_pos, int x_size, int y_size, std::string text, int r, int g, int b, int d) {
+    char temp_char;
+    for (int i = 0 ; i < text.size() ; i++) {
+        temp_char = text[i];
+        draw_char(x_pos + 8 * x_size * i, y_pos + 8 * y_size, x_size, y_size, char_to_num(temp_char), r, g, b, d);
+    }
+}
+
+void draw_bmp_string(int x_pos, int y_pos, int x_size, int y_size, std::string text, int c, int d) {
+    char temp_char;
+    for (int i = 0 ; i < text.size() ; i++) {
+        temp_char = text[i];
+        draw_bmp(x_pos + 8 * x_size * i, y_pos + 8 * y_size, x_size, y_size, char_to_num(temp_char), c, d);
+    }
+}
+
+void draw_char(int x_pos, int y_pos, int x_size, int y_size, int index, int r, int g, int b, int d) {
+    uint64_t bmp = char_table[index]; // gets the chars bmp via index in the char_list
+    uint64_t low = 0x0000000000000001; // is used for logical and operations
+    uint64_t flg = 0; // used for maths and shit (could also be 0xffffffffffffffff or something)
+    for (int i = 0 ; i < 8 ; i++) { // creates y scroll for 8x8 bmp
+        for (int j = 0 ; j < 8 ; j++) { // creates x scroll for 8x8 bmp
+            flg = bmp & low; // flag that is later loaded
+            if (flg == 1) {
+                draw_b_box(x_pos + (8 - j) * x_size, y_pos + (8 - i) * y_size, x_pos + (8 - j + 1) * x_size - 1, y_pos + ((8 - i) + 1) * y_size - 1, r, g, b, d);
+                // display_buffer_b_pixel(x_pos + j, y_pos + i, r, g, b);
+            }
+            // std::cout << flg; // for debugging
+            bmp = bmp >> 1;
+        }
+    }
+}
+
+void draw_bmp(int x_pos, int y_pos, int x_size, int y_size, int index, int c, int d) {
+    uint64_t bmp = char_table[index]; // gets the chars bmp via index in the char_list
+    uint64_t low = 0x0000000000000001; // is used for logical and operations
+    uint64_t flg = 0; // used for maths and shit (could also be 0xffffffffffffffff or something)
+    for (int i = 0 ; i < 8 ; i++) { // creates y scroll for 8x8 bmp
+        for (int j = 0 ; j < 8 ; j++) { // creates x scroll for 8x8 bmp
+            flg = bmp & low; // flag that is later loaded
+            if (flg == 1) {
+                draw_b_box(x_pos + j * x_size, y_pos + i * y_size, x_pos + (j + 1) * x_size - 1, y_pos + (i + 1) * y_size - 1, colour_table[3 * c], colour_table[3 * c + 1], colour_table[3 * c + 2], d);
+                // display_buffer_b_pixel(x_pos + j, y_pos + i, r, g, b);
+            }
+            // std::cout << flg; // for debugging
+            bmp = bmp >> 1;
+        }
+    }
+}
+
+void display_reset() { // resets the display completly to base state (like in init but without initializing)
+    for (int y = 0; y < resolution[1]; y++) {
+        std::fill(display_buffer_s[y].begin(), display_buffer_s[y].end(), " ");
+        std::fill(display_buffer_b[y].begin(), display_buffer_b[y].end(), 0);
+        std::fill(display_buffer_c[y].begin(), display_buffer_c[y].end(), 0);
+        std::fill(display_buffer_d[y].begin(), display_buffer_d[y].end(), 1024);
+    }
+}
+
+void cmd_input(std::string text) { // slopy implementation of user input
+    if (text == "") {         // do nothing and be happy
+        // null null null (placeholder so code doesn't look shit)
+    } else if (text == "w") { // move up
+        cursor_pos[1] -= 1;
+    } else if (text == "a") { // move left
+        cursor_pos[0] -= 1;
+    } else if (text == "s") { // move down
+        cursor_pos[1] += 1;
+    } else if (text == "d") { // move right
+        cursor_pos[0] += 1;
+    } else if (text == "l") { // left_click (wip)
+        cursor_pos[0] = 0;
+        cursor_pos[1] = 0;
+    } else if (text == "r") { // right_click (wip)
+        cursor_pos[0] = resolution[0] - 1;
+        cursor_pos[1] = resolution[1] - 1;
+    } else if (text == "n") { // to quit
+        os_state = 0;
+    }
+}
+
+void draw_cursor() {
+    display_buffer_c_pixel(cursor_pos[0], cursor_pos[1], // inverts cursor colour
+        255 - display_buffer_b[cursor_pos[0]][cursor_pos[1] * 4    ],
+        255 - display_buffer_b[cursor_pos[0]][cursor_pos[1] * 4 + 1],
+        255 - display_buffer_b[cursor_pos[0]][cursor_pos[1] * 4 + 2]
+    );
+    display_buffer_s_pixel(cursor_pos[0], cursor_pos[1], "#");
+    display_buffer_d_pixel(cursor_pos[0], cursor_pos[1], 0);
+}
+
+void draw_background(int r1, int g1, int b1, int r2, int g2, int b2, int d1, int d2) {
+    draw_gradient(0,0,resolution[0] - 1, resolution[1] - 1, r1, g1, b1, r2, g2, b2, d1, d2);
+}
+
+void draw_gradient(int x1, int y1, int x2, int y2, int r1, int g1, int b1, int r2, int g2, int b2, int d1, int d2) {
+    int xl = x2 - x1;
+    int yl = y2 - y1;
+    int rl = r2 - r1;
+    int gl = g2 - g1;
+    int bl = b2 - b1;
+    int dl = d2 - d1;
+    for (int i = 0 ; i < yl + 1; i++) {
+        for (int j = 0 ; j < xl + 1 ; j++) {
+            display_buffer_b_pixel(x1 + j, y1 + i, r1 + i, g1 + j, b1);
+            display_buffer_d_pixel(x1 + j, y1 + i, 1024);
+        }
+    }
+}
+
+void draw_windows() {
+    for (int i = 0 ; i < windows.size() ; i++) {
+        draw_window(i);
+    }
+}
+
+void draw_windows_sort() {
+    window_sort.clear();
+    int loop_length = windows.size();
+    for (int i = 0 ; i < loop_length ; i++) {
+        window_sort.push_back(i);
+    }
+    int sorted = 0;
+    for (int i = 0 ; i < loop_length - 1 ; i++) {
+        for (int j = 0 ; j < loop_length - 1 ; j++) {
+            if (windows[window_sort[j]].z_pos < windows[window_sort[j + 1]].z_pos) {
+                std::swap(window_sort[j], window_sort[j + 1]);
+            }
+        }
+    }
+    for (int i = 0 ; i < loop_length ; i++) {
+        draw_window(window_sort[i]);
+    }
+}
+
+void draw_window(int p) {
+    if (windows[p].win_type == 1) {
+        draw_f_box(windows[p].x_pos, windows[p].y_pos + 1, windows[p].x_pos + windows[p].x_siz - 1, windows[p].y_pos + windows[p].y_siz - 2, windows[p].back_colour[0], windows[p].back_colour[1], windows[p].back_colour[2],windows[p].z_pos);
+        draw_b_box(windows[p].x_pos, windows[p].y_pos + 1, windows[p].x_pos + windows[p].x_siz - 1, windows[p].y_pos + windows[p].y_siz - 2, windows[p].back_colour[0], windows[p].back_colour[1], windows[p].back_colour[2],windows[p].z_pos);
+        if (windows[p].win_status == 1) {
+            draw_b_box(windows[p].x_pos, windows[p].y_pos    , windows[p].x_pos + windows[p].x_siz - 1, windows[p].y_pos                       , windows[p].side_colour[0], windows[p].side_colour[1], windows[p].side_colour[2],windows[p].z_pos    );
+            draw_s_box(windows[p].x_pos, windows[p].y_pos    , windows[p].x_pos + windows[p].x_siz - 1, windows[p].y_pos                       , " "                                                                            ,windows[p].z_pos - 1);
+            draw_string(windows[p].x_pos, windows[p].y_pos,windows[p].window_name,windows[p].titl_colour[0],windows[p].titl_colour[1],windows[p].titl_colour[2],windows[p].z_pos - 2);
+            draw_string(windows[p].x_pos + windows[p].x_siz - 1, windows[p].y_pos,"X",255,0,0,windows[p].z_pos - 3);
+        }
+    }
+}
+
+// actual function space
+
+void draw_string(int x, int y, std::string text, int r, int g, int b, int d) {
+    for (int i = 0 ; i < text.size() ; i++) {
+        if (display_buffer_d[y][x + i] > d) {
+            std::string temp_char{text[i]};
+            display_buffer_s_pixel(x + i, y, temp_char);
+            display_buffer_c_pixel(x + i, y, r, g, b);
+            display_buffer_d_pixel(x + i, y, d);
+        }
+    }
+}
+
+/*void make_window(int xp, int yp, int xs, int ys, int br) {
+    draw_box(xp, yp, xp + xs - 1, yp + ys - 1, 192, 192, 192);
+    draw_box(xp, yp, xp + xs - 1, yp, 0, 0, 255);
+    for (int i = 0 ; i < xs - 1 ; i++) {
+        display_buffer_b_pixel(xp + i, yp, 0, 0, 128);
+    }
+    for (int i = 0 ; i < 6 ; i++) {
+        display_buffer_c_pixel(xp + i, yp, 255, 255, 255);
+    }
+    display_buffer_c_pixel(xp + xs - 2, yp, 255, 0, 0);
+    display_buffer_b_pixel(xp + xs - 2, yp, 0, 0, 255);
+}*/
+
+void display_buffer_b_pixel(int x, int y, int r, int g, int b) {
+    display_buffer_b[y][x * 4    ] = r;
+    display_buffer_b[y][x * 4 + 1] = g;
+    display_buffer_b[y][x * 4 + 2] = b;
+}
+
+void display_buffer_c_pixel(int x, int y, int r, int g, int b) {
+    display_buffer_c[y][x * 4    ] = r;
+    display_buffer_c[y][x * 4 + 1] = g;
+    display_buffer_c[y][x * 4 + 2] = b;
+}
+
+void display_buffer_s_pixel(int x, int y, std::string s) {
+    display_buffer_s[y][x] = s;
+}
+
+void display_buffer_d_pixel(int x, int y, int d) {
+    display_buffer_d[y][x] = d;
+}
+
+
+
+int random_int(int size) {
+    cu1 += 1.7;
+    cu2 += 3.8;
+    int num = int(cu1 * seed + cu2) % size;
+    return num;
+}
+
+float random_float(int size) {
+    cu1 += 1.7;
+    cu2 += 2.3;
+    cu3 += 3.8;
+    cu4 += 4.1;
+    float num = sin(cu1 * seed + cu2) * cu3 + cu4;
+    while (num > size - 1) {
+        num = num - size;
+    }
+    return num;
+}
+
+std::string rgb_to_pixel(int r, int g, int b) { // makes a colored pixel from r g b coordinates
+    return "\033[48;2;" + std::to_string(r) + ";" + std::to_string(g) + ";" + std::to_string(b) + "m" + " " + "\033[0m";
+}
+
+std::string rgb_symbol(std::string symbol, int r1, int g1, int b1, int r2, int g2, int b2) { // revamped more bloated version of rgb_to_pixel
+ 	std::string fg = "\033[38;2;" + std::to_string(r1) + ";" + std::to_string(g1) + ";" + std::to_string(b1) + "m";
+	std::string bg = "\033[48;2;" + std::to_string(r2) + ";" + std::to_string(g2) + ";" + std::to_string(b2) + "m";
+	std::string reset = "\033[0m";
+    return bg + fg + symbol + reset;
+}
+
+float dim3to2x(float x, float z) {
+    if (z < 1) z = 1;
+    float proj = (x * focal[0]) / (z + focal[1]);
+    return proj * (resolution[0] / 2) + (resolution[0] / 2);
+}
+
+float dim3to2y(float y, float z) {
+    if (z < 1) z = 1;
+    float proj = (y * focal[1]) / (z + focal[1]);
+    return proj * (resolution[1] / 2) + (resolution[1] / 2);
+}
+
+void draw_line(int x1, int y1, int x2, int y2, int r, int g, int b, int d) { // draws a line in rgb colours
+    int xv = x2 - x1; // finds distance from p1 to p2 on x
+    int yv = y2 - y1; // finds distance from p1 to p2 on y
+    float hyp = sqrt(xv * xv + yv * yv);
+    float xu = xv / hyp / 2;
+    float yu = yv / hyp / 2;
+    float xs = x1;
+    float ys = y1;
+    for (int i = 0 ; i < hyp * 2 ; i++) {
+        display_buffer_b[ys][xs + i * 4] = r;
+        display_buffer_b[ys][xs + i * 4 + 1] = g;
+        display_buffer_b[ys][xs + i * 4 + 2] = b;
+        display_buffer_d[ys][xs + i] = d;
+        xs = xs + xu;
+        ys = ys + yu;
+    }
+}
+
+void display_print() { // function to print all the charachters in the display to the console
+    for (int i = 0 ; i < resolution[1] ; i++) { 
+        for (int j = 0 ; j < resolution[0] ; j++) {
+            std::cout << display[i][j]; // prints the goddamn thing
+            if (pixelized == 1) { // pixelized makes the standard ascii chars look like pixels
+                std::cout << display[i][j]; // prints the ascii chars to the screen
+            }
+        }
+        std::cout << std::endl; // goes one line lower
+    }
+}
+
+void draw_f_box(int x1, int y1, int x2, int y2, int r, int g, int b, int d) {
+    int sw; // sw means swap ... obviously
+    if (x1 > x2) { // swap x1 and x2 if x1 is greater than x2
+        sw = x1;
+        x1 = x2;
+        x2 = sw;
+    }
+    if (y1 > y2) { // swap y1 and y2 if y1 is greater than y2
+        sw = y1;
+        y1 = y2;
+        y2 = sw;
+    }
+    for (int y = y1; y <= y2; y++) {
+        for (int x = x1; x <= x2; x++) {
+            if (display_buffer_d[y][x] > d) {
+                display_buffer_s[y][x] = " ";
+                display_buffer_b[y][x * 4] = r;
+                display_buffer_b[y][x * 4 + 1] = g;
+                display_buffer_b[y][x * 4 + 2] = b;
+                display_buffer_c[y][x * 4] = r;
+                display_buffer_c[y][x * 4 + 1] = g;
+                display_buffer_c[y][x * 4 + 2] = b;
+                display_buffer_d[y][x] = d;
+            }
+        }
+    }
+}
+
+void draw_s_box(int x1, int y1, int x2, int y2, std::string text, int d) {
+    int sw; // sw means swap ... obviously
+    if (x1 > x2) { // swap x1 and x2 if x1 is greater than x2
+        sw = x1;
+        x1 = x2;
+        x2 = sw;
+    }
+    if (y1 > y2) { // swap y1 and y2 if y1 is greater than y2
+        sw = y1;
+        y1 = y2;
+        y2 = sw;
+    }
+    for (int y = y1; y <= y2; y++) {
+        for (int x = x1; x <= x2; x++) {
+            if (display_buffer_d[y][x] > d) {
+                display_buffer_s[y][x] = text;
+                display_buffer_d[y][x] = d;
+            }
+        }
+    }
+}
+
+void draw_b_box(int x1, int y1, int x2, int y2, int r, int g, int b, int d) {
+    int sw; // sw means swap ... obviously
+    if (x1 > x2) { // swap x1 and x2 if x1 is greater than x2
+        sw = x1;
+        x1 = x2;
+        x2 = sw;
+    }
+    if (y1 > y2) { // swap y1 and y2 if y1 is greater than y2
+        sw = y1;
+        y1 = y2;
+        y2 = sw;
+    }
+    for (int y = y1; y <= y2; y++) {
+        for (int x = x1; x <= x2; x++) {
+            if (display_buffer_d[y][x] > d) {
+                display_buffer_b[y][x * 4] = r;
+                display_buffer_b[y][x * 4 + 1] = g;
+                display_buffer_b[y][x * 4 + 2] = b;
+                display_buffer_d[y][x] = d;
+            }
+        }
+    }
+}
+
+void draw_c_box(int x1, int y1, int x2, int y2, int r, int g, int b, int d) {
+    int sw; // sw means swap ... obviously
+    if (x1 > x2) { // swap x1 and x2 if x1 is greater than x2
+        sw = x1;
+        x1 = x2;
+        x2 = sw;
+    }
+    if (y1 > y2) { // swap y1 and y2 if y1 is greater than y2
+        sw = y1;
+        y1 = y2;
+        y2 = sw;
+    }
+    for (int y = y1; y <= y2; y++) {
+        for (int x = x1; x <= x2; x++) {
+            if (display_buffer_d[y][x] > d) {
+                display_buffer_c[y][x * 4] = r;
+                display_buffer_c[y][x * 4 + 1] = g;
+                display_buffer_c[y][x * 4 + 2] = b;
+                display_buffer_d[y][x] = d;
+            }
+        }
+    }
+}
+
+void display_init() { // initializes tge display and the display buffer
+    for (int i = 0 ; i < resolution[1] ; i++) { // create the display space in vectors
+        display.push_back(std::vector<std::string>         (resolution[0], "X"));  // strings part of display
+        display_buffer_b.push_back(std::vector<int>        (resolution[0] * 4, 0)); // numbers part of buffer for background
+        display_buffer_c.push_back(std::vector<int>        (resolution[0] * 4, 0)); // numbers part of buffer for symbols
+        display_buffer_s.push_back(std::vector<std::string>(resolution[0] , " ")); // symbol part of buffer
+        display_buffer_d.push_back(std::vector<int>        (resolution[0], 1024));
+    }
+}
+
+void display_buffer_write() { // writes the display buffers rgb values to the display
+    for (int i = 0 ; i < resolution[1] ; i++) {
+        for (int j = 0 ; j < resolution[0] ; j++) {
+            display[i][j] = rgb_symbol(display_buffer_s[i][j], display_buffer_c[i][j * 4 + 0], display_buffer_c[i][j * 4 + 1], display_buffer_c[i][j * 4 + 2], display_buffer_b[i][j * 4 + 0], display_buffer_b[i][j * 4 + 1], display_buffer_b[i][j * 4 + 2]); // makes the actual colours
+        }
+    }
+}
+
+// v00 : remake the entire display system because the display system is abyssmal dogshit
+// v01 : made the basic display -> needs more work done but base is built
+// v02 : wrapped the printing and initialization of the display into display_init and display_print functions for organization
+// v03 : added colour that can be printed to the screen and some well needed organization
+// v04 : boxes can now be printed in rgb colours to the screen
+// v05 : the drawline algorithm has been implemented with some success
+// v06 : cleaned up a bunch of code, added comments and added a 3d to 2d transformation
+// v07 : strings can now be genrated with diffrent colours and symbols and shit
+// v08 : completed the first part of the big render revamp by spliting one pixel on screen into three diffrent attributes (char / char colour / background colour)
+// v09 : made function more beautiful by being able to write to all 3 buffers and worked on a star animation
+// v10 : windows can now be "created" and they look really fucking dos-mode sick and added a window struct
+// v11 : put the window struct into the render pipeline and can now be used (wip) do draw windows
+// v12 : implemented a depth buffer and fucked around with it and i got a lot of errors and i dont want to talk about it
+// v13 : there is now a cursor and user input and the cursor also inverts background colour to enhanche visibility
+// v14 : built a system to draw chars via ints that are bitshifted to load "sprites"
+// v15 : bmp can now be rendered like sprites on old game consoles via colour in an indexed list and chars are now drawn non-mirrored + there is a better background via gradient
+// v16 : added a bunch of new symbols (256) to sprites

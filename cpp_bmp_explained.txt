@@ -1,0 +1,273 @@
+<cpp_bmp_explained>
+
+>start with grid
+l:"so you know"
+  ""the aryan programming language""
+  """the non jewish language for the lgbt"""
+
+l:"no."
+  ""not that one."" 
+>show rust logo
+  """thats only for transgenders"""
+
+l:"no"
+  ""i used c++""
+  """or cpp for short"""
+
+>webcam shot
+l:"daim"
+  ""that sounds so shit""
+
+>
+
+l:"okay"
+  ""but what did i write that made me so excited""
+
+l:"i have to tell a little of a story to contextualize it"
+  ""so please give me a minute""
+
+l:"this all started about 1 and a half years ago"
+  ""i started working in it and often had long stretches of "free time" to spend""
+  """which means i was in a empty office with no tasks to do"""
+
+l:"yes. i could have just watched youtube"
+  ""but something compelled me to learn programming""
+
+l:"so i started to learn bash"
+  ""which i almost instantly quit""
+
+l:"why?"
+  ""because its bash and very lmited and totally no fun.""
+
+l:"so then i started to use python"
+  ""which worked for circa half a year until the end of 2024""
+
+l:"in this time i programmed easy and fun stuff like a"
+  ""mock up os that was supposed to simulate a only cli based system""
+  """if it was made in the 1920s"""
+  """"or a really bad 3d engine""""
+
+l:"but especially after a project where i built a "virtual" 16-bit cpu"
+  ""i noticed how sow pyhton can be""
+  """and so i switched"""
+
+l:"first i tried rust"
+  ""because of all the good ive heard""
+  """but couldn't get warm with it"""
+
+l:"then i picked up c++ and all of my problems started to fade away"
+  ""i previously had run ins with this language""
+  """way back in school on small arduino projects"""
+  """"and liked it but""""
+  """""because of the needed time investement"""""
+  """"""abandoned this mighty tongue""""""
+
+l:"which fun irony it would later be"
+  ""that the language that introduced me to programming""
+  """and which i chad neglected, would come back to me"""
+
+l:"but back to the video"
+
+l:"so what is important to know"
+  ""is that in work i can't use a regular ide""
+  """because there is a policy what software is allowed on a user device"""
+  """"to prevent malware infection and a hole lot of other issues""""
+
+l:"so how did i write code"
+  ""with a only ide""
+  ""which works"""
+  """but can be very annoying and has a bunch of limitations"""
+  """"like you not being able to install own libraries or edit a file system""""
+
+l:"and because im sort of an autist for graphics"
+  ""that was bad news for me""
+  """because i couldn't use a existing graphics api like"""
+  """"vulcan""""
+  """"opengl""""
+  """"directx"""" -booh
+$music cuts out
+  """"metal..."""" -RAPESON or some creepy shit
+
+>static starts
+l:"if i find out you use metal i will find you"
+  ""i will flay you" *voice gets slightly distorted
+  """i will murder you""" *voice gets maiorly distorted
+>full static
+
+>cut to clear screen
+l:"so because i couldn't use any graphics apis"
+  ""i needed to find a work around""
+
+l:"and this workaround was ascii chars printed in form of a display"
+  ""or to be more speicific""
+  """the console"""
+
+l:"first only ascii chars"
+  ""then i found out that you could just use blank chars and a coloured background to make pixels""
+  """and then i noticed i could also use a coloured ascii char in the text forumula"""
+
+l:"i gave my codebase"
+  ""that does all this stuff lucyos""
+  """and i more than once killed it and rewrote that entire thing from scratch"""
+
+l:"in the lucyos framework i made some weird stuff"
+  ""like a nother mockup operating system""
+  ""a 3d renderer for vertices""
+  ""a raytracer""
+  ""and much more""
+
+---
+
+l:"my newest project was a nother mockup os"
+  ""where i""
+  """once again"""
+  """"reworte all the code to make it more effective and easier to work with""""
+
+l:"and when i did the remake the rendering pipeline i wanted to add something new"
+  ""i didn't just want to make coloured pixels on screen with rudemantary functions like""
+  """drawline"""
+  """or even more interesting"""
+  """drawbox"""
+
+l:"so i made a function called draw_char"
+  ""which contrary to its name""
+  """doesnt just draw chars"""
+  """"but bitmaps i designed myself""""
+
+l:"it draws certain premade sprites to my display"
+  ""a sprite being a premade assets that display something""
+  """enemys in old supermario games for example are sprites printed onto the screen"""
+
+l:"okay"
+  ""but now that i have set that up""
+  """how did i actually do it"""
+  """"how did i implement it in a way that was so cool i had to make a entire video about it""""
+
+l:"so let me explain by just going through the function and explaining as i go"
+
+l:"it starts with the function inputs"
+  ""here are stuff like the:""
+  """the sprites position"""
+  """the sprites size"""
+  """and the sprites colour in rgb"""
+  """"and the so called index""""
+
+l:"then we define some variables"
+  ""first we extract the bitmap from a array of bitmaps via the index""
+  """and put it into this integer"""
+
+a:"what?"
+
+l:"so you look into a array where the templates"
+  ""for the bitmaps are stored""
+  """and access the template you want via the index"""
+  """"by accessing the array at the index""""
+  """""and saving the value into a integer"""""
+
+l:"than i create low"
+  ""which basically is 64-bit number""
+  """that is all zeros except for the lowest number"""
+
+l:"the last variable i define is the flag"
+  ""which i will explain in a second""
+
+l:"then the actual action starts"
+  ""first there are two nested loops that iterate 8 times each""
+  """so they iterate a total of 64 times"""
+  """"because i have 8 by 8 sprites""""
+
+l:"in this marriage of loops"
+  ""i then defined that the flag operater as""
+  """the result of a logical and-operation of the bmp and the low value"""
+
+a:"what?"
+
+l:"its actually very simple"
+  ""a logical-and is just a operation that does the following""
+
+l:"if number a and number b are both 1 it spits out 1
+  ""if both are 0 or just one of them is spit out 0""
+
+l:"this logical-and practically extracts the lowest bit from the bitmap integer into the flag"
+  ""because if you do a logical and-operation with the bitmap and the low-value""
+  """you basically say"""
+  """"do a and-operation with a number that is just zeros accept the smallest digit""""
+  """""which means that the only bit that can be extracted is the lowest one"""""
+
+l:"got that?"
+  ""good""
+  """because from here its smooth sailing"""
+
+l:"than if the flag is 1"
+  ""which only happenes if the bitmap also had 1 at the lowest position""
+  """it draws a pixel"""
+  """"(or to be more specific a box)""""
+  """""with previously given scale and size at the point where it should be drawn"""""
+
+l:"now..."
+  ""keen eyed viewers may have noticed""
+  """that i can't just always extract the lowest bit"""
+  """"because its gonna stay the same""""
+
+l:"and heres where my last important line of this funtion comes into play"
+  ""i shift the binary number of the bitmap""
+  """by 1 digit to the left"""
+  """"which allows me two now extract every one of the 64 binary values that make up this bitmap""""
+
+l:"okay now that i have explained the entire thing"
+  ""there is one question left""
+  """how to the bitmaps look as values"""
+
+l:"and to that i anwser"
+  ""they are basically just a lot of 64-bit integers written out in hexcode""
+
+---
+
+l:"i think its important to note that i didn't steel these bitmaps"
+  ""i made them myself""
+  """because i have such a big ego"""
+  """"i just can't stand the idea of foreign code""""
+  """""that i could have made myself infecting my app"""""
+
+l:"thats generally how i write enaything because"
+  ""and also the reason why i abandon many projects""
+
+l:"sometimes i just dont find a solution on my own"
+  ""and stealing the solution would 'for me'""
+  """sort of nullify the reason i write code"""
+
+l:"and yes."
+  ""there are acceptions to this rule""
+  """or to be more specific"""
+  """"there is one acception""""
+  """""which is the way rgb-string-text-char-things are generated"""""
+  """"""that one i stole from stackoverflow, because i...""""""
+
+l:"hey."
+  ""even i can take the easy route for once""
+
+l:"ok. ok."
+  ""that was a lot of long gay talk for""
+  """i like finding my own solutions"""
+
+l:"so what did i porgramm?"
+  ""i didn't really anwser that question""
+
+>coding footage
+
+$doom eternal - cultist base
+l:"well if you want to know how i got these hex values"
+  ""i didn't download them""
+  """i translated a self made bitmap texture to hex code"""
+  """"where one hex number represents four pixels""""
+  """""in batched of 16 hex numbers per map"""""
+>epic montage with fire n shit
+
+---
+
+l:"i also wanted to mention"
+  ""as a sort of plot twist?"" *sounds questioning
+  """the footage of me typing in the backgorund"""
+  """"is not me coding""""
+  """""but me writing this script"""""
+  """"""so be amazed o algo""""""
